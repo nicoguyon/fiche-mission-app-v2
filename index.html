@@ -1,0 +1,1577 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Générateur de Fiche Mission v2 - Authentic Talent</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/gh/gitbrent/PptxGenJS@3.12.0/dist/pptxgen.bundle.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --at-navy: #002749;
+            --at-navy-light: #0a3a5c;
+            --at-lime: #D1DA8F;
+            --at-lime-light: #dde5a5;
+            --at-lime-dark: #bcc57a;
+            --at-peach: #EBA687;
+            --at-cream: #F5F3EE;
+            --at-cream-dark: #E8E4DB;
+            --at-white: #FFFFFF;
+            --at-gray: #6B7280;
+            --at-gray-light: #9CA3AF;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--at-cream);
+            min-height: 100vh;
+            color: var(--at-navy);
+        }
+
+        .app-container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 1.5rem;
+        }
+
+        .app-header {
+            background: var(--at-navy);
+            border-radius: 12px;
+            padding: 1.5rem 2rem;
+            margin-bottom: 1.5rem;
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .app-header h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+
+        .app-header .version-badge {
+            background: var(--at-lime);
+            color: var(--at-navy);
+            font-size: 0.7rem;
+            font-weight: 700;
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+            margin-left: 0.5rem;
+            vertical-align: middle;
+        }
+
+        .app-header .logo {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.2rem;
+        }
+
+        .app-header .logo span { color: var(--at-lime); }
+
+        .main-layout {
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            gap: 1.5rem;
+        }
+
+        @media (max-width: 1200px) {
+            .main-layout { grid-template-columns: 1fr; }
+        }
+
+        /* Input Panel */
+        .input-panel {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 2px 10px rgba(0,39,73,0.08);
+            height: fit-content;
+            position: sticky;
+            top: 1.5rem;
+        }
+
+        .input-panel h2 {
+            font-size: 1rem;
+            margin-bottom: 1rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 2px solid var(--at-lime);
+        }
+
+        .upload-zone {
+            border: 2px dashed var(--at-navy);
+            border-radius: 8px;
+            padding: 2rem 1rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: var(--at-cream);
+            margin-bottom: 1rem;
+        }
+
+        .upload-zone:hover { border-color: var(--at-lime); background: rgba(197,217,45,0.1); }
+        .upload-zone.dragover { border-color: var(--at-lime); background: rgba(197,217,45,0.2); }
+
+        .upload-zone svg { width: 40px; height: 40px; color: var(--at-navy); margin-bottom: 0.75rem; }
+        .upload-zone p { font-size: 0.9rem; font-weight: 500; margin-bottom: 0.25rem; }
+        .upload-zone .formats { font-size: 0.75rem; color: var(--at-gray); }
+
+        input[type="file"] { display: none; }
+
+        textarea {
+            width: 100%;
+            height: 150px;
+            background: var(--at-cream);
+            border: 1px solid var(--at-cream-dark);
+            border-radius: 8px;
+            padding: 0.75rem;
+            font-family: inherit;
+            font-size: 0.85rem;
+            resize: vertical;
+            color: var(--at-navy);
+        }
+
+        textarea:focus { outline: none; border-color: var(--at-navy); }
+
+        .btn {
+            width: 100%;
+            padding: 0.875rem;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-top: 1rem;
+        }
+
+        .btn-primary { background: var(--at-lime); color: var(--at-navy); }
+        .btn-primary:hover { background: var(--at-lime-dark); }
+        .btn-secondary { background: var(--at-navy); color: white; }
+        .btn-secondary:hover { background: var(--at-navy-light); }
+
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .status {
+            margin-top: 1rem;
+            padding: 0.75rem;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            display: none;
+        }
+
+        .status.loading { display: block; background: rgba(0,39,73,0.1); color: var(--at-navy); }
+        .status.success { display: block; background: rgba(197,217,45,0.2); color: var(--at-navy); }
+        .status.error { display: block; background: rgba(239,68,68,0.1); color: #dc2626; }
+
+        .spinner {
+            display: inline-block;
+            width: 16px; height: 16px;
+            border: 2px solid rgba(0,39,73,0.2);
+            border-radius: 50%;
+            border-top-color: var(--at-navy);
+            animation: spin 0.8s linear infinite;
+            margin-right: 0.5rem;
+            vertical-align: middle;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .or-divider {
+            text-align: center;
+            color: var(--at-gray);
+            font-size: 0.8rem;
+            margin: 0.75rem 0;
+        }
+
+        /* Preview Panel */
+        .preview-panel {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 2px 10px rgba(0,39,73,0.08);
+        }
+
+        .preview-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 2px solid var(--at-lime);
+        }
+
+        .preview-header h2 { font-size: 1rem; }
+
+        .preview-actions { display: flex; gap: 0.5rem; }
+        .preview-actions .btn { width: auto; margin: 0; padding: 0.5rem 1rem; font-size: 0.8rem; }
+
+        .preview-container {
+            background: var(--at-gray-light);
+            border-radius: 8px;
+            padding: 1.5rem;
+            min-height: 500px;
+        }
+
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 400px;
+            color: var(--at-gray);
+            text-align: center;
+        }
+
+        .empty-state svg { width: 60px; height: 60px; margin-bottom: 1rem; opacity: 0.4; }
+        .empty-state h3 { font-size: 1rem; margin-bottom: 0.5rem; }
+        .empty-state p { font-size: 0.85rem; }
+
+        /* ========================================
+           FICHE MISSION STYLES (2 PAGES)
+           ======================================== */
+
+        .fiche-pages {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .fiche-page {
+            background: white;
+            border-radius: 4px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+            overflow: hidden;
+            width: 100%;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        /* Header commun aux 2 pages */
+        .fiche-header {
+            background: var(--at-navy);
+            color: white;
+            padding: 1.25rem 1.5rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .fiche-header::before {
+            content: '';
+            position: absolute;
+            top: 12px;
+            right: 20px;
+            width: 140px;
+            height: 32px;
+            border: 1.5px solid var(--at-lime);
+            border-radius: 999px;
+            opacity: 0.7;
+        }
+
+        .fiche-header::after {
+            content: '';
+            position: absolute;
+            top: 50px;
+            right: 100px;
+            width: 60px;
+            height: 18px;
+            border: 1.5px solid var(--at-lime);
+            border-radius: 999px;
+            opacity: 0.5;
+        }
+
+        .fiche-brand { margin-bottom: 0.5rem; }
+        .fiche-brand svg { height: 32px; width: auto; }
+        .at-logo { height: 36px; width: auto; }
+
+        .fiche-title { font-size: 1.4rem; font-weight: 700; margin-bottom: 0.25rem; }
+        .fiche-subtitle { font-size: 0.95rem; opacity: 0.9; text-decoration: underline; text-underline-offset: 3px; }
+
+        .fiche-body { padding: 1.25rem 1.5rem; }
+
+        /* Section Label */
+        .section-label {
+            display: inline-block;
+            background: var(--at-navy);
+            color: white;
+            padding: 0.35rem 1rem;
+            font-size: 0.8rem;
+            font-weight: 600;
+            border-radius: 4px;
+            margin-bottom: 0.75rem;
+        }
+
+        /* Contexte Box - V2: structuré avec bullet points */
+        .context-box {
+            background: var(--at-cream);
+            border: none;
+            border-radius: 8px;
+            padding: 1.25rem;
+            min-height: 120px;
+            margin-bottom: 1rem;
+            font-size: 0.8rem;
+            line-height: 1.55;
+            position: relative;
+        }
+
+        .context-box::after {
+            content: '';
+            position: absolute;
+            top: -8px;
+            right: 20px;
+            width: 24px;
+            height: 24px;
+            background: var(--at-lime);
+            border-radius: 50%;
+            opacity: 0.8;
+        }
+
+        .context-box ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .context-box ul li {
+            padding: 0.2rem 0 0.2rem 1rem;
+            position: relative;
+            margin-bottom: 0.15rem;
+        }
+
+        .context-box ul li::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0.55rem;
+            width: 6px;
+            height: 6px;
+            background: var(--at-lime-dark);
+            border-radius: 50%;
+        }
+
+        .context-box .context-title {
+            font-weight: 700;
+            font-size: 0.8rem;
+            color: var(--at-navy);
+            margin-bottom: 0.4rem;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+
+        /* Mission + Livrables Grid */
+        .mission-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .mission-box {
+            background: white;
+            border: 2px solid var(--at-navy);
+            border-radius: 8px;
+            padding: 1rem;
+            font-size: 0.8rem;
+            line-height: 1.55;
+        }
+
+        .mission-box ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .mission-box ul li {
+            padding: 0.15rem 0 0.15rem 0.9rem;
+            position: relative;
+            margin-bottom: 0.1rem;
+        }
+
+        .mission-box ul li::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0.5rem;
+            width: 5px;
+            height: 5px;
+            background: var(--at-navy);
+            border-radius: 50%;
+        }
+
+        .mission-box .mission-title {
+            font-weight: 700;
+            font-size: 0.8rem;
+            color: var(--at-navy);
+            margin-bottom: 0.35rem;
+        }
+
+        .livrables-box {
+            background: var(--at-lime);
+            border-radius: 8px;
+            padding: 1rem;
+        }
+
+        .livrables-box h4 {
+            font-size: 0.85rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            color: var(--at-navy);
+        }
+
+        .livrables-box ul {
+            list-style: disc;
+            padding-left: 1.25rem;
+            font-size: 0.8rem;
+            color: var(--at-navy);
+        }
+
+        .livrables-box li { margin-bottom: 0.25rem; }
+
+        /* Actions Table - V2: libellés à l'infinitif */
+        .actions-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 1rem;
+            font-size: 0.78rem;
+        }
+
+        .actions-table th {
+            background: var(--at-navy);
+            color: white;
+            padding: 0.5rem;
+            text-align: left;
+            font-weight: 600;
+        }
+
+        .actions-table th:nth-child(2),
+        .actions-table th:nth-child(3) { text-align: center; }
+
+        .actions-table td {
+            padding: 0.5rem;
+            border-bottom: 1px solid var(--at-cream-dark);
+        }
+
+        .actions-table td:nth-child(2),
+        .actions-table td:nth-child(3) { text-align: center; }
+
+        .actions-table td[contenteditable="true"]:hover {
+            background: rgba(209,218,143,0.2);
+        }
+
+        /* Numérotation des actions */
+        .actions-table tbody tr td:first-child {
+            font-weight: 500;
+        }
+
+        .action-number {
+            display: inline-block;
+            background: var(--at-navy);
+            color: white;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            text-align: center;
+            line-height: 18px;
+            font-size: 0.65rem;
+            font-weight: 700;
+            margin-right: 0.4rem;
+            vertical-align: middle;
+        }
+
+        /* Boutons + / - pour les tableaux */
+        .table-controls {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 0.5rem;
+        }
+
+        .table-btn {
+            padding: 0.25rem 0.75rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .table-btn-add {
+            background: var(--at-lime);
+            color: var(--at-navy);
+        }
+
+        .table-btn-add:hover { background: var(--at-lime-dark); }
+
+        .table-btn-remove {
+            background: var(--at-cream-dark);
+            color: var(--at-gray);
+        }
+
+        .table-btn-remove:hover { background: #ddd; }
+
+        .row-delete {
+            width: 20px;
+            height: 20px;
+            background: transparent;
+            border: none;
+            color: var(--at-gray-light);
+            cursor: pointer;
+            font-size: 14px;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+
+        tr:hover .row-delete { opacity: 1; }
+        .row-delete:hover { color: #e74c3c; }
+
+        @media print {
+            .table-controls, .row-delete { display: none; }
+        }
+
+        /* Three Columns Grid */
+        .three-cols {
+            display: grid;
+            grid-template-columns: 1fr 1.5fr 1fr;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+            font-size: 0.78rem;
+        }
+
+        .col-box {
+            background: var(--at-cream);
+            border-radius: 8px;
+            padding: 0.875rem;
+            position: relative;
+        }
+
+        .col-box:nth-child(2) {
+            background: var(--at-navy);
+            color: white;
+        }
+
+        .col-box:nth-child(2) .sub-title {
+            color: var(--at-lime);
+        }
+
+        .col-box h4 {
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            font-size: 0.8rem;
+        }
+
+        .col-box ul { list-style: disc; padding-left: 1rem; }
+        .col-box li { margin-bottom: 0.25rem; }
+
+        .col-box .sub-section { margin-bottom: 0.5rem; }
+
+        .col-box .sub-title {
+            font-weight: 600;
+            text-decoration: underline;
+            margin-bottom: 0.25rem;
+        }
+
+        /* Tarif Table */
+        .tarif-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.75rem;
+        }
+
+        .tarif-table th {
+            background: var(--at-navy);
+            color: white;
+            padding: 0.4rem 0.5rem;
+            font-weight: 600;
+        }
+
+        .tarif-table td {
+            padding: 0.4rem 0.5rem;
+            border-bottom: 1px solid var(--at-cream-dark);
+        }
+
+        .tarif-table .total-row td {
+            background: var(--at-lime);
+            font-weight: 700;
+            color: var(--at-navy);
+        }
+
+        /* Footer */
+        .fiche-footer {
+            text-align: center;
+            padding: 0.75rem;
+            font-size: 0.7rem;
+            color: var(--at-gray);
+            font-style: italic;
+            border-top: 1px solid var(--at-cream-dark);
+        }
+
+        /* ===== PAGE 2: BRIEF ASSESSMENT ===== */
+
+        .comment-box {
+            background: var(--at-cream);
+            border: none;
+            border-radius: 8px;
+            padding: 1.25rem;
+            min-height: 100px;
+            margin-bottom: 1.25rem;
+            font-size: 0.8rem;
+            line-height: 1.55;
+            position: relative;
+        }
+
+        .comment-box::before {
+            content: '';
+            position: absolute;
+            bottom: -6px;
+            left: 30px;
+            width: 18px;
+            height: 18px;
+            background: var(--at-peach);
+            border-radius: 50%;
+        }
+
+        .comment-box ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .comment-box ul li {
+            padding: 0.15rem 0 0.15rem 0.9rem;
+            position: relative;
+            margin-bottom: 0.1rem;
+        }
+
+        .comment-box ul li::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0.5rem;
+            width: 5px;
+            height: 5px;
+            background: var(--at-peach);
+            border-radius: 50%;
+        }
+
+        .competences-list {
+            background: var(--at-navy);
+            border-radius: 12px;
+            padding: 1.25rem;
+            margin-bottom: 1.25rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .competences-list::after {
+            content: '';
+            position: absolute;
+            bottom: -20px;
+            right: -20px;
+            width: 80px;
+            height: 80px;
+            background: var(--at-peach);
+            border-radius: 50%;
+            opacity: 0.4;
+        }
+
+        .competence-item {
+            display: flex;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+            align-items: flex-start;
+            position: relative;
+            z-index: 1;
+        }
+
+        .competence-dot {
+            width: 28px;
+            height: 28px;
+            min-width: 28px;
+            background: var(--at-lime);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.7rem;
+            font-weight: 700;
+            color: var(--at-navy);
+            flex-shrink: 0;
+        }
+
+        .competence-content h4 {
+            font-size: 0.85rem;
+            font-weight: 700;
+            margin-bottom: 0.2rem;
+            color: white;
+        }
+
+        .competence-content .comp-definition {
+            font-size: 0.78rem;
+            color: rgba(255,255,255,0.85);
+            line-height: 1.45;
+            font-style: italic;
+            margin-bottom: 0.15rem;
+        }
+
+        .competence-content .comp-indicators {
+            font-size: 0.75rem;
+            color: rgba(255,255,255,0.65);
+            line-height: 1.4;
+        }
+
+        .steps-box {
+            background: var(--at-lime);
+            border: none;
+            border-radius: 8px;
+            padding: 1.25rem;
+        }
+
+        .steps-list {
+            list-style: none;
+            padding-left: 0;
+            font-size: 0.82rem;
+            color: var(--at-navy);
+        }
+
+        .steps-list li {
+            margin-bottom: 0.4rem;
+            line-height: 1.4;
+            padding-left: 1.8rem;
+            position: relative;
+        }
+
+        .steps-list li .step-num {
+            position: absolute;
+            left: 0;
+            top: 0;
+            background: var(--at-navy);
+            color: white;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            text-align: center;
+            line-height: 20px;
+            font-size: 0.7rem;
+            font-weight: 700;
+        }
+
+        .steps-list li em {
+            font-style: italic;
+            color: var(--at-navy);
+            opacity: 0.7;
+        }
+
+        /* Champs editables */
+        [contenteditable="true"] {
+            outline: none;
+            transition: background 0.2s;
+        }
+
+        [contenteditable="true"]:hover {
+            background: rgba(0,39,73,0.05);
+            border-radius: 4px;
+        }
+
+        [contenteditable="true"]:focus {
+            background: rgba(209,218,143,0.2);
+            border-radius: 4px;
+        }
+
+        .edit-hint {
+            font-size: 0.75rem;
+            color: var(--at-gray);
+            text-align: center;
+            padding: 0.5rem;
+            background: rgba(209,218,143,0.3);
+            border-radius: 4px;
+            margin-bottom: 1rem;
+        }
+
+        /* Print styles */
+        @media print {
+            .fiche-page {
+                page-break-after: always;
+                page-break-inside: avoid;
+                box-shadow: none;
+                width: 210mm;
+                min-height: 297mm;
+            }
+            .edit-hint, .table-controls, .row-delete { display: none !important; }
+        }
+
+        .fiche-page.pdf-export {
+            width: 210mm;
+            min-height: 297mm;
+            padding: 10mm;
+            box-sizing: border-box;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <header class="app-header">
+            <h1>Generateur de Fiche Mission <span class="version-badge">V2</span></h1>
+            <svg class="at-logo" width="140" height="41" viewBox="0 0 184 54" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M153.23 53.17H149.19C147.27 53.17 145.71 51.61 145.71 49.69C145.71 47.77 147.27 46.21 149.19 46.21H153.23C155.15 46.21 156.71 47.77 156.71 49.69C156.71 51.61 155.15 53.17 153.23 53.17Z" fill="#D1DA8F"/>
+                <path d="M173.87 26.85H149.2C147.28 26.85 145.72 25.29 145.72 23.37C145.72 21.45 147.28 19.89 149.2 19.89H173.87C175.79 19.89 177.35 21.45 177.35 23.37C177.35 25.29 175.79 26.85 173.87 26.85Z" fill="#D1DA8F"/>
+                <path d="M180.52 40.01H149.19C147.27 40.01 145.71 38.45 145.71 36.53C145.71 34.61 147.27 33.05 149.19 33.05H180.52C182.44 33.05 184 34.61 184 36.53C184 38.45 182.44 40.01 180.52 40.01Z" fill="#D1DA8F"/>
+                <path d="M149.2 13.69C147.28 13.69 145.73 12.13 145.73 10.22C145.73 8.31 147.29 6.75 149.2 6.75C151.12 6.75 152.67 8.31 152.67 10.22C152.67 12.13 151.11 13.69 149.2 13.69Z" fill="#D1DA8F"/>
+                <path d="M0.189998 25.35C0.0499981 25.35 -0.0200019 25.24 0.00999814 25.1L9.33 0.18C9.37 0.07 9.47 0 9.54 0H10.53C10.64 0 10.74 0.07 10.78 0.18L20.1 25.1C20.14 25.24 20.06 25.35 19.92 25.35H19.1C18.99 25.35 18.92 25.28 18.85 25.17L15.98 17.41H4.12L1.21 25.17C1.17 25.28 1.1 25.35 0.999998 25.35H0.189998ZM4.51 16.31H15.61L10.11 1.45H10L4.51 16.3V16.31Z" fill="white"/>
+                <path d="M36.73 7.13C36.87 7.13 36.94 7.24 36.94 7.38V24.08C36.94 24.19 36.9 24.33 36.76 24.36C34.92 25.21 32.72 25.71 30.45 25.71C25.88 25.71 23.08 23.3 23.08 18.55V7.37C23.08 7.23 23.15 7.12 23.29 7.12H24C24.14 7.12 24.21 7.23 24.21 7.37V18.54C24.21 22.65 26.48 24.67 30.45 24.67C32.4 24.67 34.24 24.21 35.8 23.61V7.37C35.8 7.23 35.91 7.12 36.05 7.12H36.72L36.73 7.13Z" fill="white"/>
+                <path d="M47.68 24.57C48.21 24.57 49.1 24.53 49.81 24.46C49.95 24.46 50.02 24.53 50.02 24.67V25.27C50.02 25.41 49.95 25.48 49.81 25.52C49.14 25.59 48.18 25.63 47.68 25.63C44.28 25.63 42.22 23.54 42.22 19.89V2.77C42.22 2.63 42.29 2.56 42.43 2.56H43.1C43.24 2.56 43.31 2.63 43.35 2.77V7.17H49.34C49.45 7.17 49.55 7.28 49.55 7.38V7.98C49.55 8.12 49.44 8.23 49.34 8.23H43.35V19.86C43.35 22.84 44.84 24.57 47.67 24.57" fill="white"/>
+                <path d="M59.81 6.77C64.42 6.77 67.25 9.07 67.25 13.97V25.14C67.25 25.28 67.18 25.35 67.04 25.35H66.37C66.23 25.35 66.12 25.28 66.12 25.14V13.97C66.12 9.75 63.85 7.84 59.77 7.84C57.79 7.84 55.84 8.37 54.24 9.22V25.14C54.24 25.28 54.17 25.35 54.03 25.35H53.32C53.21 25.35 53.11 25.28 53.11 25.14V0.21C53.11 0.07 53.21 0 53.32 0H54.03C54.17 0 54.24 0.07 54.24 0.21V8.12C55.91 7.3 57.82 6.77 59.81 6.77Z" fill="white"/>
+                <path d="M85.97 16.7C85.97 16.84 85.86 16.91 85.76 16.91H73V19.25C73 22.69 75.73 24.67 78.96 24.67C81.72 24.67 83.64 23.39 84.99 22.19C85.1 22.12 85.2 22.12 85.27 22.23L85.66 22.69C85.77 22.8 85.77 22.9 85.62 22.97C84.13 24.35 81.93 25.7 78.92 25.7C75.2 25.7 71.87 23.32 71.87 19.25V13.51C71.87 9.22002 74.78 6.77002 78.92 6.77002C83.06 6.77002 85.97 9.22002 85.97 13.51V16.7ZM78.91 7.83002C75.33 7.83002 72.99 9.85002 72.99 13.5V15.91H84.83V13.5C84.83 9.88002 82.45 7.83002 78.91 7.83002Z" fill="white"/>
+                <path d="M90.68 25.35C90.57 25.35 90.47 25.28 90.47 25.14V8.40002C90.47 8.29002 90.54 8.19002 90.65 8.12002C92.56 7.27002 94.8 6.77002 97.1 6.77002C101.82 6.77002 104.62 9.15002 104.62 13.93V25.13C104.62 25.27 104.55 25.34 104.41 25.34H103.74C103.6 25.34 103.49 25.27 103.49 25.13V13.96C103.49 9.85002 101.19 7.83002 97.11 7.83002C95.16 7.83002 93.17 8.26002 91.62 8.86002V25.13C91.62 25.27 91.55 25.34 91.41 25.34H90.7L90.68 25.35Z" fill="white"/>
+                <path d="M115.21 24.57C115.74 24.57 116.63 24.53 117.34 24.46C117.48 24.46 117.55 24.53 117.55 24.67V25.27C117.55 25.41 117.48 25.48 117.34 25.52C116.67 25.59 115.71 25.63 115.21 25.63C111.81 25.63 109.75 23.54 109.75 19.89V2.77C109.75 2.63 109.82 2.56 109.96 2.56H110.63C110.77 2.56 110.84 2.63 110.88 2.77V7.17H116.87C116.98 7.17 117.08 7.28 117.08 7.38V7.98C117.08 8.12 116.97 8.23 116.87 8.23H110.88V19.86C110.88 22.84 112.37 24.57 115.21 24.57Z" fill="white"/>
+                <path d="M121.2 3.12C120.67 3.12 120.28 2.77 120.28 2.23C120.28 1.66 120.67 1.31 121.2 1.31C121.73 1.31 122.12 1.66 122.12 2.23C122.12 2.76 121.73 3.12 121.2 3.12ZM120.85 25.35C120.71 25.35 120.64 25.28 120.64 25.14V7.37C120.64 7.23 120.71 7.12 120.85 7.12H121.56C121.7 7.12 121.77 7.23 121.77 7.37V25.13C121.77 25.27 121.7 25.34 121.56 25.34H120.85V25.35Z" fill="white"/>
+                <path d="M133.61 25.7C129.18 25.7 126.56 22.79 126.56 19.14V13.33C126.56 9.68002 129.18 6.77002 133.61 6.77002C135.74 6.77002 137.54 7.41002 139.28 8.65002C139.42 8.76002 139.42 8.86002 139.35 8.97002L139.03 9.47002C138.92 9.54002 138.85 9.61002 138.71 9.51002C137.08 8.34002 135.48 7.84002 133.57 7.84002C129.78 7.84002 127.69 10.32 127.69 13.34V19.15C127.69 22.2 129.82 24.68 133.57 24.68C135.63 24.68 137.4 24.01 139.17 22.69C139.31 22.58 139.42 22.62 139.49 22.73L139.84 23.19C139.91 23.3 139.91 23.44 139.77 23.51C137.93 24.96 135.98 25.71 133.6 25.71" fill="white"/>
+                <path d="M63.73 51.05C63.02 51.12 62.16 51.15 61.66 51.15C58.55 51.15 57.9 48.89 57.9 47V35.93H63.33C63.76 35.93 64.1 35.57 64.1 35.12V34.52C64.1 34.1 63.75 33.75 63.33 33.75H57.9V29.91L57.88 29.77C57.78 29.37 57.48 29.13 57.09 29.13H56.42C55.97 29.13 55.65 29.46 55.65 29.9V47.02C55.65 50.97 57.9 53.32 61.67 53.32C62.14 53.32 63.14 53.29 63.86 53.21H63.94C64.34 53.1 64.58 52.8 64.58 52.4V51.8C64.58 51.35 64.26 51.03 63.76 51.03" fill="white"/>
+                <path d="M73.03 33.36C70.53 33.36 68.1 34.06 66.36 35.27L66.28 35.33C65.96 35.65 66.1 36.05 66.14 36.19L66.52 36.81L66.6 36.9C86.86 37.16 67.23 37.21 67.61 37.01C69.07 36.09 71.08 35.54 72.98 35.54C76.32 35.54 77.88 37.11 77.88 40.47V41.62C76.1 41.26 74.49 41.08 72.98 41.08C68.08 41.08 65.15 43.36 65.15 47.17C65.15 50.98 68.3 53.4 72.98 53.4C76.23 53.4 78.66 52.52 79.59 52.13C79.97 52.01 80.14 51.65 80.14 51.35V40.43C80.14 35.93 77.55 33.35 73.02 33.35M72.99 43.24C74.5 43.24 76.3 43.44 77.89 43.77V50.44C76.32 50.99 74.67 51.26 72.99 51.26C69.66 51.26 67.42 49.62 67.42 47.18C67.42 43.92 70.45 43.24 72.99 43.24Z" fill="white"/>
+                <path d="M91.21 51.09H91.13C90.46 51.2 89.67 51.23 89.19 51.23C87.97 51.23 86.35 50.8 86.35 47.11V29.92C86.35 29.47 86.02 29.15 85.58 29.15H84.87C84.42 29.15 84.1 29.48 84.1 29.92V47.01C84.1 52.31 86.85 53.42 89.16 53.42C89.77 53.42 90.69 53.34 91.35 53.26C91.74 53.16 91.99 52.84 91.99 52.43V51.83C91.99 51.46 91.75 51.09 91.22 51.09" fill="white"/>
+                <path d="M100.25 33.36C95.62 33.36 92.64 36.22 92.64 40.66V46.4C92.64 51 96.47 53.41 100.25 53.41C102.87 53.41 105.24 52.46 107.28 50.57C107.52 50.42 107.59 50.21 107.61 50.09C107.63 49.96 107.63 49.69 107.41 49.48L107.06 49.07C106.82 48.71 106.38 48.63 106 48.88L105.94 48.93C104.82 49.93 103.01 51.27 100.29 51.27C97.57 51.27 94.89 49.75 94.89 46.41V44.63H107.09C107.52 44.63 107.86 44.29 107.86 43.86V40.67C107.86 36.24 104.87 33.37 100.25 33.37M100.25 35.54C103.61 35.54 105.61 37.45 105.61 40.65V42.5H94.89V40.65C94.89 37.4 96.84 35.54 100.25 35.54Z" fill="white"/>
+                <path d="M118.44 33.36C116.12 33.36 113.81 33.84 111.76 34.76L111.68 34.8C111.41 34.98 111.25 35.26 111.25 35.55V52.28C111.25 52.71 111.59 53.05 112.02 53.05H112.73C113.18 53.05 113.5 52.72 113.5 52.28V36.4C115.05 35.85 116.83 35.54 118.43 35.54C122.29 35.54 124.25 37.42 124.25 41.11V52.28C124.25 52.72 124.6 53.05 125.06 53.05H125.73C126.18 53.05 126.5 52.72 126.5 52.28V41.08C126.5 36.1 123.63 33.36 118.42 33.36" fill="white"/>
+                <path d="M138.63 51.05C137.92 51.12 137.06 51.15 136.56 51.15C133.45 51.15 132.8 48.89 132.8 47V35.93H138.23C138.66 35.93 139 35.57 139 35.12V34.52C139 34.1 138.65 33.75 138.23 33.75H132.8V29.91L132.78 29.77C132.68 29.37 132.38 29.13 131.99 29.13H131.32C130.87 29.13 130.55 29.46 130.55 29.9V47.02C130.55 50.97 132.8 53.32 136.57 53.32C137.04 53.32 138.04 53.29 138.75 53.21H138.83C139.23 53.1 139.47 52.8 139.47 52.4V51.8C139.47 51.35 139.15 51.03 138.65 51.03" fill="white"/>
+            </svg>
+        </header>
+
+        <div class="main-layout">
+            <!-- Input Panel -->
+            <div class="input-panel">
+                <h2>Compte-rendu Noota</h2>
+
+                <div class="upload-zone" id="dropZone">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="17 8 12 3 7 8"></polyline>
+                        <line x1="12" y1="3" x2="12" y2="15"></line>
+                    </svg>
+                    <p>Glissez votre fichier ici</p>
+                    <span class="formats">.docx, .pdf, .txt</span>
+                    <input type="file" id="fileInput" accept=".docx,.pdf,.txt">
+                </div>
+
+                <p class="or-divider">-- ou collez le texte --</p>
+
+                <textarea id="crText" placeholder="Collez le contenu du compte-rendu Noota..."></textarea>
+
+                <button class="btn btn-primary" id="generateBtn" onclick="generateFiche()">
+                    Generer la Fiche Mission
+                </button>
+
+                <div class="status" id="status"></div>
+            </div>
+
+            <!-- Preview Panel -->
+            <div class="preview-panel">
+                <div class="preview-header">
+                    <h2>Apercu (2 pages)</h2>
+                    <div class="preview-actions" id="actionsBar" style="display: none;">
+                        <button class="btn btn-primary" onclick="exportPPTX()">Export PPT</button>
+                        <button class="btn btn-secondary" onclick="exportPDF()">Export PDF</button>
+                    </div>
+                </div>
+
+                <div class="preview-container" id="previewContainer">
+                    <div class="empty-state" id="emptyState">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                            <polyline points="14 2 14 8 20 8"></polyline>
+                        </svg>
+                        <h3>Aucune fiche generee</h3>
+                        <p>Importez un CR Noota pour generer la fiche mission</p>
+                    </div>
+
+                    <div id="fichePreview" style="display: none;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Version 3.0 - V2 enrichie: contexte etoffé, actions infinitif, compétences détaillées
+        console.log('Fiche Mission Generator v3.0 - V2 Enrichie');
+        // API Key: stockée dans localStorage pour ne pas exposer dans le code source
+        let OPENAI_API_KEY = localStorage.getItem('openai_api_key') || '';
+        if (!OPENAI_API_KEY) {
+            OPENAI_API_KEY = prompt('Entrez votre clé API OpenAI pour activer l\'extraction IA :');
+            if (OPENAI_API_KEY) localStorage.setItem('openai_api_key', OPENAI_API_KEY);
+        }
+
+        // File handling
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+
+        dropZone.addEventListener('click', () => fileInput.click());
+        dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('dragover'); });
+        dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('dragover');
+            if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+        });
+        fileInput.addEventListener('change', (e) => { if (e.target.files[0]) handleFile(e.target.files[0]); });
+
+        async function handleFile(file) {
+            const status = document.getElementById('status');
+            status.className = 'status loading';
+            status.innerHTML = '<span class="spinner"></span> Lecture...';
+
+            try {
+                let text = '';
+                const fn = file.name.toLowerCase();
+
+                if (fn.endsWith('.txt')) {
+                    text = await file.text();
+                } else if (fn.endsWith('.docx') || fn.endsWith('.doc')) {
+                    const ab = await file.arrayBuffer();
+                    const result = await mammoth.extractRawText({ arrayBuffer: ab });
+                    text = result.value;
+                } else if (fn.endsWith('.pdf')) {
+                    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+                    const ab = await file.arrayBuffer();
+                    const pdf = await pdfjsLib.getDocument({ data: ab }).promise;
+                    let fullText = '';
+                    for (let i = 1; i <= pdf.numPages; i++) {
+                        const page = await pdf.getPage(i);
+                        const tc = await page.getTextContent();
+                        fullText += tc.items.map(item => item.str).join(' ') + '\n\n';
+                    }
+                    text = fullText;
+                }
+
+                if (!text?.trim()) {
+                    status.className = 'status error';
+                    status.textContent = 'Fichier vide ou illisible';
+                    return;
+                }
+
+                document.getElementById('crText').value = text;
+                status.className = 'status success';
+                status.textContent = text.length + ' caracteres extraits';
+            } catch (err) {
+                status.className = 'status error';
+                status.textContent = 'Erreur: ' + err.message;
+            }
+        }
+
+        async function generateFiche() {
+            const crText = document.getElementById('crText').value.trim();
+            if (!crText) { alert('Collez ou importez un compte-rendu.'); return; }
+
+            const btn = document.getElementById('generateBtn');
+            const status = document.getElementById('status');
+
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner"></span> Analyse...';
+            status.className = 'status loading';
+            status.innerHTML = '<span class="spinner"></span> Extraction IA en cours...';
+
+            try {
+                const data = await extractData(crText);
+                renderFiche(data);
+                status.className = 'status success';
+                status.textContent = 'Fiche generee avec succes !';
+                document.getElementById('actionsBar').style.display = 'flex';
+            } catch (err) {
+                status.className = 'status error';
+                status.textContent = 'Erreur: ' + err.message;
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Generer la Fiche Mission';
+            }
+        }
+
+        async function extractData(crText) {
+            const prompt = `Tu es expert en assessment et talent management chez Authentic Talent Consulting (ATC).
+A partir du compte-rendu de reunion ci-dessous, extrait les informations structurees en JSON.
+
+IMPORTANT - REGLES DE FORMATAGE:
+1. Le CONTEXTE doit etre TRES detaille (6-8 bullet points) couvrant: secteur d'activite, taille de l'entreprise, enjeux strategiques, raison de la mission, historique si mentionne, contraintes eventuelles. Chaque bullet point est une phrase complete.
+2. La MISSION doit etre structuree en 3-5 bullet points precis decrivant le perimetre exact de l'intervention.
+3. Les ACTIONS doivent etre formulees A L'INFINITIF (ex: "Realiser le brief client", "Envoyer le rapport a ATC", "Conduire le debrief client").
+4. Les COMPETENCES doivent avoir un titre court ET une definition detaillee (2-3 phrases expliquant ce que la competence mesure et pourquoi elle est pertinente pour ce poste/contexte) ET des indicateurs comportementaux observables.
+5. Les STEPS doivent etre a l'infinitif avec le destinataire/responsable quand pertinent (ex: "Envoyer le rapport Summary au participant via ATC").
+6. Le COMMENT pour l'assesseur doit etre un briefing operationnel structuré en bullet points: qui sont les beneficiaires, quel est le contexte politique/organisationnel, quels points de vigilance, quel est le livrable attendu.
+
+Format JSON attendu:
+{
+    "client": {
+        "nom": "Nom entreprise",
+        "mission": "Type de mission (ex: Assessment de potentiel, Bilan managerial, Assessment de recrutement)",
+        "contexte_points": ["Point 1 detaille", "Point 2 detaille", "Point 3 detaille", "Point 4 detaille", "Point 5 detaille", "Point 6 detaille"],
+        "mission_points": ["Objectif 1 de la mission", "Objectif 2", "Objectif 3"],
+        "contexte_titre": "Contexte de la mission"
+    },
+    "interlocuteurs_client": [{"nom": "", "fonction": ""}],
+    "interlocuteurs_atc": [{"nom": "", "role": ""}],
+    "beneficiaires": [{"nom": "", "poste": ""}],
+    "competences": [
+        {
+            "titre": "Titre court de la competence",
+            "definition": "Definition detaillee de la competence en 2-3 phrases: ce qu'elle mesure, pourquoi elle est pertinente dans ce contexte.",
+            "indicateurs": "Indicateurs comportementaux observables lors de l'assessment"
+        }
+    ],
+    "livrables": ["Rapport Hogan Flash", "Rapport personnalise ATC", "Debrief client", "Feedback beneficiaire"],
+    "etapes": [
+        {"action": "Realiser le brief client", "duree": "30 min", "deadline": "J"},
+        {"action": "Conduire l'assessment", "duree": "90 min", "deadline": "J+8"},
+        {"action": "Envoyer le rapport a ATC", "duree": "-", "deadline": "J+12"},
+        {"action": "Realiser le debrief client", "duree": "30 min", "deadline": "J+16"},
+        {"action": "Transmettre le feedback au beneficiaire", "duree": "1h30", "deadline": "Apres decision"}
+    ],
+    "steps": [
+        "Realiser le brief client avec le commanditaire (30 min)",
+        "Conduire la session d'assessment avec le beneficiaire (90 min)",
+        "Envoyer le rapport Summary au beneficiaire via ATC",
+        "Realiser le debrief de restitution avec le client (30 min)",
+        "Transmettre les rapports Hogan a l'equipe de recrutement"
+    ],
+    "comment_points": ["Briefing point 1 pour l'assesseur", "Point 2 contexte", "Point 3 vigilance", "Point 4 livrable attendu"],
+    "ressources": ["Hogan Assessments (HPI, HDS, MVPI)"],
+    "tarif": {"type": "Standard", "montant": "4370 EUR HT"}
+}
+
+Compte-rendu:
+${crText.substring(0, 8000)}`;
+
+            const res = await fetch('https://api.openai.com/v1/chat/completions', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${OPENAI_API_KEY}` },
+                body: JSON.stringify({
+                    model: 'gpt-4o',
+                    messages: [
+                        { role: 'system', content: 'Tu es un expert en assessment et talent management. Extrais les donnees structurees du compte-rendu. Reponds UNIQUEMENT en JSON valide. Sois TRES detaille et precis sur le contexte et les competences. Les actions doivent TOUJOURS etre a l\'infinitif.' },
+                        { role: 'user', content: prompt }
+                    ],
+                    temperature: 0.1
+                })
+            });
+
+            const result = await res.json();
+            if (result.error) throw new Error(result.error.message);
+
+            let json = result.choices[0].message.content.trim();
+            if (json.includes('```')) json = json.replace(/^```json?\n?/g, '').replace(/\n?```$/g, '').trim();
+            return JSON.parse(json);
+        }
+
+        function renderFiche(data) {
+            document.getElementById('emptyState').style.display = 'none';
+            const container = document.getElementById('fichePreview');
+            container.style.display = 'block';
+
+            const clientNom = data.client?.nom || 'Client';
+            const mission = data.client?.mission || 'Mission';
+
+            // V2: Contexte structure en bullet points
+            const contextePoints = data.client?.contexte_points || [data.client?.contexte || 'Contexte a definir'];
+            const contexteTitre = data.client?.contexte_titre || 'Contexte de la mission';
+            const contexteHtml = `<div class="context-title">${contexteTitre}</div><ul>${contextePoints.map(p => `<li>${p}</li>`).join('')}</ul>`;
+
+            // V2: Mission structuree en bullet points
+            const missionPoints = data.client?.mission_points || [data.client?.mission_resume || 'Mission a definir'];
+            const missionHtml = `<div class="mission-title">Perimetre de la mission</div><ul>${missionPoints.map(p => `<li>${p}</li>`).join('')}</ul>`;
+
+            // Interlocuteurs
+            const intClient = (data.interlocuteurs_client || []).map(i => `<li>${i.nom} - ${i.fonction}</li>`).join('') || '<li>A definir</li>';
+            const intATC = (data.interlocuteurs_atc || []).map(i => `<li>${i.nom} - ${i.role}</li>`).join('') || '<li>A definir</li>';
+
+            // Beneficiaires - V2: avec poste
+            const benefsList = (data.beneficiaires || []);
+            const benefsHtml = benefsList.length > 0
+                ? '<ul>' + benefsList.map(b => `<li><strong>${b.nom}</strong>${b.poste ? ' - ' + b.poste : ''}</li>`).join('') + '</ul>'
+                : '<p>A definir</p>';
+
+            // Livrables
+            const livrables = (data.livrables || ['Rapport Hogan Flash', 'Rapport personnalise']).map(l => `<li>${l}</li>`).join('');
+
+            // Ressources
+            const ressources = (data.ressources || ['Hogan Assessments']).map(r => `<li>${r}</li>`).join('');
+
+            // V2: Etapes a l'infinitif avec numerotation
+            const etapesRows = (data.etapes || [
+                { action: 'Realiser le brief client', duree: '30 min', deadline: 'J' },
+                { action: 'Conduire l\'assessment', duree: '90 min', deadline: 'J+8' },
+                { action: 'Envoyer le rapport a ATC', duree: '-', deadline: 'J+12' },
+                { action: 'Realiser le debrief client', duree: '30 min', deadline: 'J+16' },
+                { action: 'Transmettre le feedback au beneficiaire', duree: '1h30', deadline: 'Apres decision' }
+            ]).map((e, i) => `<tr>
+                <td contenteditable="true"><span class="action-number">${i+1}</span>${e.action}</td>
+                <td contenteditable="true">${e.duree}</td>
+                <td contenteditable="true">${e.deadline}</td>
+                <td><button class="row-delete" onclick="this.closest('tr').remove()">x</button></td>
+            </tr>`).join('');
+
+            // V2: Competences avec definition detaillee et indicateurs
+            const competences = (data.competences || []).slice(0, 5);
+            const compsHtml = competences.map((c, i) => `
+                <div class="competence-item">
+                    <div class="competence-dot">${i+1}</div>
+                    <div class="competence-content">
+                        <h4>${c.titre || 'A definir'}</h4>
+                        <div class="comp-definition">${c.definition || c.description || 'Definition a completer'}</div>
+                        ${c.indicateurs ? `<div class="comp-indicators">Indicateurs : ${c.indicateurs}</div>` : ''}
+                    </div>
+                </div>
+            `).join('');
+
+            // V2: Steps a l'infinitif avec numerotation visuelle
+            const stepsData = data.steps || [
+                'Realiser le brief client avec le commanditaire (30 min)',
+                'Conduire la session d\'assessment avec le beneficiaire (90 min)',
+                'Envoyer le rapport Summary au beneficiaire via ATC',
+                'Realiser le debrief de restitution avec le client (30 min)',
+                'Transmettre les rapports Hogan a l\'equipe de recrutement'
+            ];
+            const steps = stepsData.map((s, i) => `<li><span class="step-num">${i+1}</span>${s}</li>`).join('');
+
+            // V2: Comment structure en bullet points pour l'assesseur
+            const commentPoints = data.comment_points || contextePoints;
+            const commentHtml = `<ul>${commentPoints.map(p => `<li>${p}</li>`).join('')}</ul>`;
+
+            // Tarif
+            const tarifType = data.tarif?.type || 'Standard';
+            const tarifMontant = data.tarif?.montant || '4 370 EUR HT';
+
+            // Logo SVG (reutilise)
+            const logoSVG = `<svg width="120" height="35" viewBox="0 0 184 54" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M153.23 53.17H149.19C147.27 53.17 145.71 51.61 145.71 49.69C145.71 47.77 147.27 46.21 149.19 46.21H153.23C155.15 46.21 156.71 47.77 156.71 49.69C156.71 51.61 155.15 53.17 153.23 53.17Z" fill="#D1DA8F"/>
+                <path d="M173.87 26.85H149.2C147.28 26.85 145.72 25.29 145.72 23.37C145.72 21.45 147.28 19.89 149.2 19.89H173.87C175.79 19.89 177.35 21.45 177.35 23.37C177.35 25.29 175.79 26.85 173.87 26.85Z" fill="#D1DA8F"/>
+                <path d="M180.52 40.01H149.19C147.27 40.01 145.71 38.45 145.71 36.53C145.71 34.61 147.27 33.05 149.19 33.05H180.52C182.44 33.05 184 34.61 184 36.53C184 38.45 182.44 40.01 180.52 40.01Z" fill="#D1DA8F"/>
+                <path d="M149.2 13.69C147.28 13.69 145.73 12.13 145.73 10.22C145.73 8.31 147.29 6.75 149.2 6.75C151.12 6.75 152.67 8.31 152.67 10.22C152.67 12.13 151.11 13.69 149.2 13.69Z" fill="#D1DA8F"/>
+                <path d="M0.189998 25.35C0.0499981 25.35 -0.0200019 25.24 0.00999814 25.1L9.33 0.18C9.37 0.07 9.47 0 9.54 0H10.53C10.64 0 10.74 0.07 10.78 0.18L20.1 25.1C20.14 25.24 20.06 25.35 19.92 25.35H19.1C18.99 25.35 18.92 25.28 18.85 25.17L15.98 17.41H4.12L1.21 25.17C1.17 25.28 1.1 25.35 0.999998 25.35H0.189998ZM4.51 16.31H15.61L10.11 1.45H10L4.51 16.3V16.31Z" fill="white"/>
+                <path d="M36.73 7.13C36.87 7.13 36.94 7.24 36.94 7.38V24.08C36.94 24.19 36.9 24.33 36.76 24.36C34.92 25.21 32.72 25.71 30.45 25.71C25.88 25.71 23.08 23.3 23.08 18.55V7.37C23.08 7.23 23.15 7.12 23.29 7.12H24C24.14 7.12 24.21 7.23 24.21 7.37V18.54C24.21 22.65 26.48 24.67 30.45 24.67C32.4 24.67 34.24 24.21 35.8 23.61V7.37C35.8 7.23 35.91 7.12 36.05 7.12H36.72L36.73 7.13Z" fill="white"/>
+                <path d="M47.68 24.57C48.21 24.57 49.1 24.53 49.81 24.46C49.95 24.46 50.02 24.53 50.02 24.67V25.27C50.02 25.41 49.95 25.48 49.81 25.52C49.14 25.59 48.18 25.63 47.68 25.63C44.28 25.63 42.22 23.54 42.22 19.89V2.77C42.22 2.63 42.29 2.56 42.43 2.56H43.1C43.24 2.56 43.31 2.63 43.35 2.77V7.17H49.34C49.45 7.17 49.55 7.28 49.55 7.38V7.98C49.55 8.12 49.44 8.23 49.34 8.23H43.35V19.86C43.35 22.84 44.84 24.57 47.67 24.57" fill="white"/>
+                <path d="M59.81 6.77C64.42 6.77 67.25 9.07 67.25 13.97V25.14C67.25 25.28 67.18 25.35 67.04 25.35H66.37C66.23 25.35 66.12 25.28 66.12 25.14V13.97C66.12 9.75 63.85 7.84 59.77 7.84C57.79 7.84 55.84 8.37 54.24 9.22V25.14C54.24 25.28 54.17 25.35 54.03 25.35H53.32C53.21 25.35 53.11 25.28 53.11 25.14V0.21C53.11 0.07 53.21 0 53.32 0H54.03C54.17 0 54.24 0.07 54.24 0.21V8.12C55.91 7.3 57.82 6.77 59.81 6.77Z" fill="white"/>
+                <path d="M85.97 16.7C85.97 16.84 85.86 16.91 85.76 16.91H73V19.25C73 22.69 75.73 24.67 78.96 24.67C81.72 24.67 83.64 23.39 84.99 22.19C85.1 22.12 85.2 22.12 85.27 22.23L85.66 22.69C85.77 22.8 85.77 22.9 85.62 22.97C84.13 24.35 81.93 25.7 78.92 25.7C75.2 25.7 71.87 23.32 71.87 19.25V13.51C71.87 9.22002 74.78 6.77002 78.92 6.77002C83.06 6.77002 85.97 9.22002 85.97 13.51V16.7ZM78.91 7.83002C75.33 7.83002 72.99 9.85002 72.99 13.5V15.91H84.83V13.5C84.83 9.88002 82.45 7.83002 78.91 7.83002Z" fill="white"/>
+                <path d="M90.68 25.35C90.57 25.35 90.47 25.28 90.47 25.14V8.40002C90.47 8.29002 90.54 8.19002 90.65 8.12002C92.56 7.27002 94.8 6.77002 97.1 6.77002C101.82 6.77002 104.62 9.15002 104.62 13.93V25.13C104.62 25.27 104.55 25.34 104.41 25.34H103.74C103.6 25.34 103.49 25.27 103.49 25.13V13.96C103.49 9.85002 101.19 7.83002 97.11 7.83002C95.16 7.83002 93.17 8.26002 91.62 8.86002V25.13C91.62 25.27 91.55 25.34 91.41 25.34H90.7L90.68 25.35Z" fill="white"/>
+                <path d="M115.21 24.57C115.74 24.57 116.63 24.53 117.34 24.46C117.48 24.46 117.55 24.53 117.55 24.67V25.27C117.55 25.41 117.48 25.48 117.34 25.52C116.67 25.59 115.71 25.63 115.21 25.63C111.81 25.63 109.75 23.54 109.75 19.89V2.77C109.75 2.63 109.82 2.56 109.96 2.56H110.63C110.77 2.56 110.84 2.63 110.88 2.77V7.17H116.87C116.98 7.17 117.08 7.28 117.08 7.38V7.98C117.08 8.12 116.97 8.23 116.87 8.23H110.88V19.86C110.88 22.84 112.37 24.57 115.21 24.57Z" fill="white"/>
+                <path d="M121.2 3.12C120.67 3.12 120.28 2.77 120.28 2.23C120.28 1.66 120.67 1.31 121.2 1.31C121.73 1.31 122.12 1.66 122.12 2.23C122.12 2.76 121.73 3.12 121.2 3.12ZM120.85 25.35C120.71 25.35 120.64 25.28 120.64 25.14V7.37C120.64 7.23 120.71 7.12 120.85 7.12H121.56C121.7 7.12 121.77 7.23 121.77 7.37V25.13C121.77 25.27 121.7 25.34 121.56 25.34H120.85V25.35Z" fill="white"/>
+                <path d="M133.61 25.7C129.18 25.7 126.56 22.79 126.56 19.14V13.33C126.56 9.68002 129.18 6.77002 133.61 6.77002C135.74 6.77002 137.54 7.41002 139.28 8.65002C139.42 8.76002 139.42 8.86002 139.35 8.97002L139.03 9.47002C138.92 9.54002 138.85 9.61002 138.71 9.51002C137.08 8.34002 135.48 7.84002 133.57 7.84002C129.78 7.84002 127.69 10.32 127.69 13.34V19.15C127.69 22.2 129.82 24.68 133.57 24.68C135.63 24.68 137.4 24.01 139.17 22.69C139.31 22.58 139.42 22.62 139.49 22.73L139.84 23.19C139.91 23.3 139.91 23.44 139.77 23.51C137.93 24.96 135.98 25.71 133.6 25.71" fill="white"/>
+                <path d="M63.73 51.05C63.02 51.12 62.16 51.15 61.66 51.15C58.55 51.15 57.9 48.89 57.9 47V35.93H63.33C63.76 35.93 64.1 35.57 64.1 35.12V34.52C64.1 34.1 63.75 33.75 63.33 33.75H57.9V29.91L57.88 29.77C57.78 29.37 57.48 29.13 57.09 29.13H56.42C55.97 29.13 55.65 29.46 55.65 29.9V47.02C55.65 50.97 57.9 53.32 61.67 53.32C62.14 53.32 63.14 53.29 63.86 53.21H63.94C64.34 53.1 64.58 52.8 64.58 52.4V51.8C64.58 51.35 64.26 51.03 63.76 51.03" fill="white"/>
+                <path d="M73.03 33.36C70.53 33.36 68.1 34.06 66.36 35.27L66.28 35.33C65.96 35.65 66.1 36.05 66.14 36.19L66.52 36.81L66.6 36.9C66.86 37.16 67.23 37.21 67.61 37.01C69.07 36.09 71.08 35.54 72.98 35.54C76.32 35.54 77.88 37.11 77.88 40.47V41.62C76.1 41.26 74.49 41.08 72.98 41.08C68.08 41.08 65.15 43.36 65.15 47.17C65.15 50.98 68.3 53.4 72.98 53.4C76.23 53.4 78.66 52.52 79.59 52.13C79.97 52.01 80.14 51.65 80.14 51.35V40.43C80.14 35.93 77.55 33.35 73.02 33.35M72.99 43.24C74.5 43.24 76.3 43.44 77.89 43.77V50.44C76.32 50.99 74.67 51.26 72.99 51.26C69.66 51.26 67.42 49.62 67.42 47.18C67.42 43.92 70.45 43.24 72.99 43.24Z" fill="white"/>
+                <path d="M91.21 51.09H91.13C90.46 51.2 89.67 51.23 89.19 51.23C87.97 51.23 86.35 50.8 86.35 47.11V29.92C86.35 29.47 86.02 29.15 85.58 29.15H84.87C84.42 29.15 84.1 29.48 84.1 29.92V47.01C84.1 52.31 86.85 53.42 89.16 53.42C89.77 53.42 90.69 53.34 91.35 53.26C91.74 53.16 91.99 52.84 91.99 52.43V51.83C91.99 51.46 91.75 51.09 91.22 51.09" fill="white"/>
+                <path d="M100.25 33.36C95.62 33.36 92.64 36.22 92.64 40.66V46.4C92.64 51 96.47 53.41 100.25 53.41C102.87 53.41 105.24 52.46 107.28 50.57C107.52 50.42 107.59 50.21 107.61 50.09C107.63 49.96 107.63 49.69 107.41 49.48L107.06 49.07C106.82 48.71 106.38 48.63 106 48.88L105.94 48.93C104.82 49.93 103.01 51.27 100.29 51.27C97.57 51.27 94.89 49.75 94.89 46.41V44.63H107.09C107.52 44.63 107.86 44.29 107.86 43.86V40.67C107.86 36.24 104.87 33.37 100.25 33.37M100.25 35.54C103.61 35.54 105.61 37.45 105.61 40.65V42.5H94.89V40.65C94.89 37.4 96.84 35.54 100.25 35.54Z" fill="white"/>
+                <path d="M118.44 33.36C116.12 33.36 113.81 33.84 111.76 34.76L111.68 34.8C111.41 34.98 111.25 35.26 111.25 35.55V52.28C111.25 52.71 111.59 53.05 112.02 53.05H112.73C113.18 53.05 113.5 52.72 113.5 52.28V36.4C115.05 35.85 116.83 35.54 118.43 35.54C122.29 35.54 124.25 37.42 124.25 41.11V52.28C124.25 52.72 124.6 53.05 125.06 53.05H125.73C126.18 53.05 126.5 52.72 126.5 52.28V41.08C126.5 36.1 123.63 33.36 118.42 33.36" fill="white"/>
+                <path d="M138.63 51.05C137.92 51.12 137.06 51.15 136.56 51.15C133.45 51.15 132.8 48.89 132.8 47V35.93H138.23C138.66 35.93 139 35.57 139 35.12V34.52C139 34.1 138.65 33.75 138.23 33.75H132.8V29.91L132.78 29.77C132.68 29.37 132.38 29.13 131.99 29.13H131.32C130.87 29.13 130.55 29.46 130.55 29.9V47.02C130.55 50.97 132.8 53.32 136.57 53.32C137.04 53.32 138.04 53.29 138.75 53.21H138.83C139.23 53.1 139.47 52.8 139.47 52.4V51.8C139.47 51.35 139.15 51.03 138.65 51.03" fill="white"/>
+            </svg>`;
+
+            container.innerHTML = `
+                <div class="edit-hint">Cliquez sur n'importe quel texte pour le modifier avant export</div>
+                <div class="fiche-pages" id="ficheToPrint">
+                    <!-- PAGE 1: FICHE MISSION -->
+                    <div class="fiche-page">
+                        <div class="fiche-header">
+                            <div class="fiche-brand">${logoSVG}</div>
+                            <div class="fiche-title">Fiche Mission</div>
+                            <div class="fiche-subtitle" contenteditable="true">${clientNom} - ${mission}</div>
+                        </div>
+
+                        <div class="fiche-body">
+                            <div class="section-label">Contexte</div>
+                            <div class="context-box" contenteditable="true">${contexteHtml}</div>
+
+                            <div class="mission-grid">
+                                <div>
+                                    <div class="section-label">Mission</div>
+                                    <div class="mission-box" contenteditable="true">${missionHtml}</div>
+                                </div>
+                                <div class="livrables-box" contenteditable="true">
+                                    <h4>Livrables :</h4>
+                                    <ul>${livrables}</ul>
+                                </div>
+                            </div>
+
+                            <table class="actions-table" id="actionsTable">
+                                <thead>
+                                    <tr><th>Action</th><th>Duree</th><th>Deadline</th><th style="width:30px"></th></tr>
+                                </thead>
+                                <tbody>${etapesRows}</tbody>
+                            </table>
+                            <div class="table-controls">
+                                <button class="table-btn table-btn-add" onclick="addActionRow()">+ Ajouter une action</button>
+                            </div>
+
+                            <div class="three-cols">
+                                <div class="col-box" contenteditable="true">
+                                    <h4>Ressources</h4>
+                                    <ul>${ressources}</ul>
+                                </div>
+                                <div class="col-box" contenteditable="true">
+                                    <h4>Parties Prenantes</h4>
+                                    <div class="sub-section">
+                                        <div class="sub-title">Interlocuteurs ATC</div>
+                                        <ul>${intATC}</ul>
+                                    </div>
+                                    <div class="sub-section">
+                                        <div class="sub-title">Interlocuteurs Client</div>
+                                        <ul>${intClient}</ul>
+                                    </div>
+                                </div>
+                                <div class="col-box" contenteditable="true">
+                                    <h4>Beneficiaires</h4>
+                                    ${benefsHtml}
+                                </div>
+                            </div>
+
+                            <table class="tarif-table" id="tarifTable">
+                                <thead>
+                                    <tr><th colspan="6">Tarif</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td contenteditable="true">Hogan Assessments</td>
+                                        <td contenteditable="true">${tarifType}</td>
+                                        <td contenteditable="true">160 EUR HT/h</td>
+                                        <td contenteditable="true">-</td>
+                                        <td contenteditable="true">Inclus</td>
+                                        <td><button class="row-delete" onclick="this.closest('tr').remove()">x</button></td>
+                                    </tr>
+                                    <tr class="total-row"><td colspan="5" style="text-align:right">Total EUR HT</td><td contenteditable="true">${tarifMontant}</td></tr>
+                                </tbody>
+                            </table>
+                            <div class="table-controls">
+                                <button class="table-btn table-btn-add" onclick="addTarifRow()">+ Ajouter une ligne tarif</button>
+                            </div>
+                        </div>
+
+                        <div class="fiche-footer">Ceci est un document strictement confidentiel</div>
+                    </div>
+
+                    <!-- PAGE 2: BRIEF ASSESSMENT -->
+                    <div class="fiche-page">
+                        <div class="fiche-header">
+                            <div class="fiche-brand">${logoSVG}</div>
+                            <div class="fiche-title">Brief Assessment</div>
+                            <div class="fiche-subtitle">${clientNom} - ${mission}</div>
+                        </div>
+
+                        <div class="fiche-body">
+                            <div class="section-label">Briefing Assesseur</div>
+                            <div class="comment-box" contenteditable="true">${commentHtml}</div>
+
+                            <div class="section-label">Competences evaluees</div>
+                            <div class="competences-list" contenteditable="true">
+                                ${compsHtml}
+                            </div>
+
+                            <div class="section-label">Deroulement de la mission</div>
+                            <div class="steps-box" contenteditable="true">
+                                <ol class="steps-list">${steps}</ol>
+                            </div>
+                        </div>
+
+                        <div class="fiche-footer">Ceci est un document strictement confidentiel</div>
+                    </div>
+                </div>
+            `;
+
+            window.ficheData = data;
+        }
+
+        async function exportPDF() {
+            document.querySelectorAll('.table-controls, .row-delete, .edit-hint').forEach(el => el.style.display = 'none');
+
+            const pages = document.querySelectorAll('.fiche-page');
+            const pdf = new jspdf.jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
+
+            for (let i = 0; i < pages.length; i++) {
+                const page = pages[i];
+
+                const canvas = await html2canvas(page, {
+                    scale: 2,
+                    useCORS: true,
+                    backgroundColor: '#ffffff'
+                });
+
+                const imgData = canvas.toDataURL('image/jpeg', 0.95);
+                const imgWidth = 210;
+                const imgHeight = (canvas.height * imgWidth) / canvas.width;
+
+                if (i > 0) pdf.addPage();
+                pdf.addImage(imgData, 'JPEG', 0, 0, imgWidth, imgHeight);
+            }
+
+            pdf.save('Fiche_Mission_v2_' + new Date().toISOString().split('T')[0] + '.pdf');
+
+            document.querySelectorAll('.table-controls, .row-delete, .edit-hint').forEach(el => el.style.display = '');
+        }
+
+        async function exportPPTX() {
+            const pptx = new PptxGenJS();
+            pptx.defineLayout({ name: 'A4_PORTRAIT', width: 7.5, height: 10 });
+            pptx.layout = 'A4_PORTRAIT';
+            pptx.author = 'Authentic Talent';
+            pptx.title = 'Fiche Mission v2';
+
+            const NAVY = '002749';
+            const LIME = 'D1DA8F';
+            const PEACH = 'EBA687';
+            const CREAM = 'F5F3EE';
+            const WHITE = 'FFFFFF';
+            const GRAY = '6B7280';
+
+            // Recuperer les donnees depuis le DOM
+            const subtitle = document.querySelector('.fiche-subtitle')?.innerText || 'Client - Mission';
+            const contexteEl = document.querySelector('.context-box');
+            const contexteItems = contexteEl ? Array.from(contexteEl.querySelectorAll('li')).map(li => li.innerText) : [contexteEl?.innerText || ''];
+            const contexte = contexteItems.map(p => '  ' + p).join('\n');
+
+            const missionEl = document.querySelector('.mission-box');
+            const missionItems = missionEl ? Array.from(missionEl.querySelectorAll('li')).map(li => li.innerText) : [missionEl?.innerText || ''];
+            const mission = missionItems.map(p => '  ' + p).join('\n');
+
+            const livrablesEl = document.querySelector('.livrables-box');
+            const livrables = livrablesEl ? Array.from(livrablesEl.querySelectorAll('li')).map(li => li.innerText) : [];
+
+            // Tableau Actions
+            const actionsRows = [];
+            document.querySelectorAll('#actionsTable tbody tr').forEach(tr => {
+                const cells = tr.querySelectorAll('td');
+                if (cells.length >= 3) {
+                    actionsRows.push([cells[0].innerText, cells[1].innerText, cells[2].innerText]);
+                }
+            });
+
+            // 3 colonnes
+            const ressourcesEl = document.querySelector('.col-box:nth-child(1)');
+            const ressources = ressourcesEl ? Array.from(ressourcesEl.querySelectorAll('li')).map(li => li.innerText) : [];
+
+            const partiesEl = document.querySelector('.col-box:nth-child(2)');
+            const intATCEl = partiesEl?.querySelectorAll('.sub-section')[0];
+            const intClientEl = partiesEl?.querySelectorAll('.sub-section')[1];
+            const intATC = intATCEl ? Array.from(intATCEl.querySelectorAll('li')).map(li => li.innerText) : [];
+            const intClient = intClientEl ? Array.from(intClientEl.querySelectorAll('li')).map(li => li.innerText) : [];
+
+            const benefsEl = document.querySelector('.col-box:nth-child(3)');
+            const benefs = benefsEl?.innerText?.replace('Beneficiaires\n', '') || '';
+
+            // Tableau Tarif
+            const tarifRows = [];
+            document.querySelectorAll('#tarifTable tbody tr:not(.total-row)').forEach(tr => {
+                const cells = tr.querySelectorAll('td');
+                if (cells.length >= 5) {
+                    tarifRows.push([cells[0].innerText, cells[1].innerText, cells[2].innerText, cells[3].innerText, cells[4].innerText]);
+                }
+            });
+            const totalMontant = document.querySelector('#tarifTable .total-row td:last-child')?.innerText || '';
+
+            // Page 2 - Competences
+            const competences = [];
+            document.querySelectorAll('.competence-item').forEach(item => {
+                const titre = item.querySelector('h4')?.innerText || '';
+                const def = item.querySelector('.comp-definition')?.innerText || '';
+                const ind = item.querySelector('.comp-indicators')?.innerText || '';
+                competences.push({ titre, def, ind });
+            });
+
+            // Page 2 - Steps
+            const steps = [];
+            document.querySelectorAll('.steps-list li').forEach(li => {
+                steps.push(li.innerText);
+            });
+
+            // Page 2 - Comment
+            const commentEl = document.querySelector('.comment-box');
+            const commentItems = commentEl ? Array.from(commentEl.querySelectorAll('li')).map(li => li.innerText) : [commentEl?.innerText || ''];
+            const comment = commentItems.map(p => '  ' + p).join('\n');
+
+            // ========== SLIDE 1: FICHE MISSION ==========
+            const slide1 = pptx.addSlide();
+
+            // Header navy
+            slide1.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: 7.5, h: 1.1, fill: { color: NAVY } });
+            slide1.addShape(pptx.ShapeType.roundRect, { x: 5.8, y: 0.15, w: 1.4, h: 0.3, fill: { type: 'none' }, line: { color: LIME, width: 1.5 } });
+            slide1.addShape(pptx.ShapeType.roundRect, { x: 5.2, y: 0.55, w: 0.6, h: 0.18, fill: { type: 'none' }, line: { color: LIME, width: 1 } });
+
+            slide1.addText('Fiche Mission', { x: 0.4, y: 0.35, w: 4, h: 0.35, fontSize: 18, bold: true, color: WHITE, fontFace: 'Inter' });
+            slide1.addText(subtitle, { x: 0.4, y: 0.7, w: 4, h: 0.25, fontSize: 11, color: WHITE, fontFace: 'Inter', underline: { style: 'sng' } });
+
+            // Label "Contexte"
+            slide1.addShape(pptx.ShapeType.roundRect, { x: 0.4, y: 1.25, w: 0.9, h: 0.28, fill: { color: NAVY }, rectRadius: 0.05 });
+            slide1.addText('Contexte', { x: 0.4, y: 1.25, w: 0.9, h: 0.28, fontSize: 9, bold: true, color: WHITE, align: 'center', valign: 'middle', fontFace: 'Inter' });
+
+            // Box Contexte (cream) - V2: plus de hauteur pour bullet points
+            const ctxH = Math.max(1.3, contexteItems.length * 0.18 + 0.3);
+            slide1.addShape(pptx.ShapeType.roundRect, { x: 0.4, y: 1.6, w: 6.7, h: ctxH, fill: { color: CREAM }, rectRadius: 0.1 });
+            slide1.addShape(pptx.ShapeType.ellipse, { x: 6.7, y: 1.5, w: 0.25, h: 0.25, fill: { color: LIME } });
+            slide1.addText(contexte, { x: 0.5, y: 1.65, w: 6.5, h: ctxH - 0.1, fontSize: 8, color: NAVY, fontFace: 'Inter', valign: 'top', bullet: { type: 'bullet' } });
+
+            // Label "Mission"
+            const missionY = 1.6 + ctxH + 0.15;
+            slide1.addShape(pptx.ShapeType.roundRect, { x: 0.4, y: missionY, w: 0.8, h: 0.28, fill: { color: NAVY }, rectRadius: 0.05 });
+            slide1.addText('Mission', { x: 0.4, y: missionY, w: 0.8, h: 0.28, fontSize: 9, bold: true, color: WHITE, align: 'center', valign: 'middle', fontFace: 'Inter' });
+
+            // Box Mission (bordure navy) - V2: avec bullet points
+            const mBoxY = missionY + 0.35;
+            const mBoxH = Math.max(0.8, missionItems.length * 0.18 + 0.2);
+            slide1.addShape(pptx.ShapeType.roundRect, { x: 0.4, y: mBoxY, w: 4.3, h: mBoxH, fill: { color: WHITE }, line: { color: NAVY, width: 2 }, rectRadius: 0.1 });
+            slide1.addText(mission, { x: 0.5, y: mBoxY + 0.05, w: 4.1, h: mBoxH - 0.1, fontSize: 8, color: NAVY, fontFace: 'Inter', valign: 'top', bullet: { type: 'bullet' } });
+
+            // Box Livrables (lime)
+            slide1.addShape(pptx.ShapeType.roundRect, { x: 4.85, y: mBoxY, w: 2.25, h: mBoxH, fill: { color: LIME }, rectRadius: 0.1 });
+            slide1.addText('Livrables :', { x: 4.95, y: mBoxY + 0.05, w: 2, h: 0.2, fontSize: 9, bold: true, color: NAVY, fontFace: 'Inter' });
+            const livrablesText = livrables.map(l => '  ' + l).join('\n');
+            slide1.addText(livrablesText, { x: 4.95, y: mBoxY + 0.25, w: 2, h: mBoxH - 0.3, fontSize: 7, color: NAVY, fontFace: 'Inter', valign: 'top', bullet: { type: 'bullet' } });
+
+            // Tableau Actions
+            const actY = mBoxY + mBoxH + 0.15;
+            const actionsTableData = [
+                [{ text: 'Action', options: { bold: true, color: WHITE, fill: { color: NAVY } } },
+                 { text: 'Duree', options: { bold: true, color: WHITE, fill: { color: NAVY }, align: 'center' } },
+                 { text: 'Deadline', options: { bold: true, color: WHITE, fill: { color: NAVY }, align: 'center' } }]
+            ];
+            actionsRows.forEach(row => {
+                actionsTableData.push([
+                    { text: row[0], options: { color: NAVY } },
+                    { text: row[1], options: { color: NAVY, align: 'center' } },
+                    { text: row[2], options: { color: NAVY, align: 'center' } }
+                ]);
+            });
+            slide1.addTable(actionsTableData, {
+                x: 0.4, y: actY, w: 6.7,
+                fontSize: 7.5,
+                fontFace: 'Inter',
+                border: { pt: 0.5, color: CREAM },
+                colW: [4, 1.35, 1.35]
+            });
+
+            // 3 Colonnes
+            const colY = actY + actionsRows.length * 0.22 + 0.55;
+            const colH = 1.3;
+
+            slide1.addShape(pptx.ShapeType.roundRect, { x: 0.4, y: colY, w: 2, h: colH, fill: { color: CREAM }, rectRadius: 0.1 });
+            slide1.addText('Ressources', { x: 0.5, y: colY + 0.05, w: 1.8, h: 0.2, fontSize: 9, bold: true, color: NAVY, fontFace: 'Inter' });
+            slide1.addText(ressources.map(r => '  ' + r).join('\n'), { x: 0.5, y: colY + 0.3, w: 1.8, h: colH - 0.35, fontSize: 7, color: NAVY, fontFace: 'Inter', valign: 'top', bullet: { type: 'bullet' } });
+
+            slide1.addShape(pptx.ShapeType.roundRect, { x: 2.55, y: colY, w: 2.9, h: colH, fill: { color: NAVY }, rectRadius: 0.1 });
+            slide1.addText('Parties Prenantes', { x: 2.65, y: colY + 0.05, w: 2.7, h: 0.2, fontSize: 9, bold: true, color: WHITE, fontFace: 'Inter' });
+            slide1.addText('Interlocuteurs ATC', { x: 2.65, y: colY + 0.28, w: 2.7, h: 0.15, fontSize: 8, color: LIME, fontFace: 'Inter', underline: { style: 'sng' } });
+            slide1.addText(intATC.map(i => '  ' + i).join('\n'), { x: 2.65, y: colY + 0.45, w: 2.7, h: 0.35, fontSize: 7, color: WHITE, fontFace: 'Inter', valign: 'top' });
+            slide1.addText('Interlocuteurs Client', { x: 2.65, y: colY + 0.82, w: 2.7, h: 0.15, fontSize: 8, color: LIME, fontFace: 'Inter', underline: { style: 'sng' } });
+            slide1.addText(intClient.map(i => '  ' + i).join('\n'), { x: 2.65, y: colY + 0.98, w: 2.7, h: 0.25, fontSize: 7, color: WHITE, fontFace: 'Inter', valign: 'top' });
+
+            slide1.addShape(pptx.ShapeType.roundRect, { x: 5.6, y: colY, w: 1.5, h: colH, fill: { color: CREAM }, rectRadius: 0.1 });
+            slide1.addText('Beneficiaires', { x: 5.7, y: colY + 0.05, w: 1.3, h: 0.2, fontSize: 9, bold: true, color: NAVY, fontFace: 'Inter' });
+            slide1.addText(benefs, { x: 5.7, y: colY + 0.3, w: 1.3, h: colH - 0.35, fontSize: 7, color: NAVY, fontFace: 'Inter', valign: 'top' });
+
+            // Tableau Tarif
+            const tarifY = colY + colH + 0.15;
+            const tarifTableData = [
+                [{ text: 'Tarif', options: { bold: true, color: WHITE, fill: { color: NAVY }, colspan: 5 } }]
+            ];
+            tarifRows.forEach(row => {
+                tarifTableData.push([
+                    { text: row[0], options: { color: NAVY, fontSize: 7 } },
+                    { text: row[1], options: { color: NAVY, fontSize: 7 } },
+                    { text: row[2], options: { color: NAVY, fontSize: 7 } },
+                    { text: row[3], options: { color: NAVY, fontSize: 7 } },
+                    { text: row[4], options: { color: NAVY, fontSize: 7 } }
+                ]);
+            });
+            tarifTableData.push([
+                { text: 'Total EUR HT', options: { bold: true, color: NAVY, fill: { color: LIME }, colspan: 4, align: 'right' } },
+                { text: totalMontant, options: { bold: true, color: NAVY, fill: { color: LIME } } }
+            ]);
+            slide1.addTable(tarifTableData, {
+                x: 0.4, y: tarifY, w: 6.7,
+                fontSize: 8,
+                fontFace: 'Inter',
+                border: { pt: 0.5, color: CREAM },
+                colW: [2.2, 1, 1.1, 0.8, 1.6]
+            });
+
+            slide1.addText('Ceci est un document strictement confidentiel', { x: 0, y: 9.6, w: 7.5, h: 0.3, fontSize: 7, color: GRAY, align: 'center', fontFace: 'Inter', italic: true });
+
+            // ========== SLIDE 2: BRIEF ASSESSMENT ==========
+            const slide2 = pptx.addSlide();
+
+            slide2.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: 7.5, h: 1.1, fill: { color: NAVY } });
+            slide2.addShape(pptx.ShapeType.roundRect, { x: 5.8, y: 0.15, w: 1.4, h: 0.3, fill: { type: 'none' }, line: { color: LIME, width: 1.5 } });
+            slide2.addShape(pptx.ShapeType.roundRect, { x: 5.2, y: 0.55, w: 0.6, h: 0.18, fill: { type: 'none' }, line: { color: LIME, width: 1 } });
+
+            slide2.addText('Brief Assessment', { x: 0.4, y: 0.35, w: 4, h: 0.35, fontSize: 18, bold: true, color: WHITE, fontFace: 'Inter' });
+            slide2.addText(subtitle, { x: 0.4, y: 0.7, w: 4, h: 0.25, fontSize: 11, color: WHITE, fontFace: 'Inter' });
+
+            // Label "Briefing Assesseur"
+            slide2.addShape(pptx.ShapeType.roundRect, { x: 0.4, y: 1.25, w: 1.3, h: 0.28, fill: { color: NAVY }, rectRadius: 0.05 });
+            slide2.addText('Briefing Assesseur', { x: 0.4, y: 1.25, w: 1.3, h: 0.28, fontSize: 8, bold: true, color: WHITE, align: 'center', valign: 'middle', fontFace: 'Inter' });
+
+            // Comment box (cream) - V2: avec bullet points
+            const cmtH = Math.max(0.9, commentItems.length * 0.18 + 0.2);
+            slide2.addShape(pptx.ShapeType.roundRect, { x: 0.4, y: 1.6, w: 6.7, h: cmtH, fill: { color: CREAM }, rectRadius: 0.1 });
+            slide2.addShape(pptx.ShapeType.ellipse, { x: 0.6, y: 1.6 + cmtH - 0.1, w: 0.18, h: 0.18, fill: { color: PEACH } });
+            slide2.addText(comment, { x: 0.5, y: 1.65, w: 6.5, h: cmtH - 0.1, fontSize: 8, color: NAVY, fontFace: 'Inter', valign: 'top', bullet: { type: 'bullet' } });
+
+            // Competences box (navy) - V2: avec definition et indicateurs
+            const compY = 1.6 + cmtH + 0.35;
+            const compH = competences.length * 0.8 + 0.4;
+            slide2.addShape(pptx.ShapeType.roundRect, { x: 0.4, y: compY, w: 6.7, h: Math.max(compH, 2.5), fill: { color: NAVY }, rectRadius: 0.15 });
+            slide2.addShape(pptx.ShapeType.ellipse, { x: 6.3, y: compY + Math.max(compH, 2.5) - 0.8, w: 0.8, h: 0.8, fill: { color: PEACH, transparency: 60 } });
+
+            competences.forEach((comp, i) => {
+                const y = compY + 0.2 + i * 0.75;
+                slide2.addShape(pptx.ShapeType.ellipse, { x: 0.55, y: y, w: 0.25, h: 0.25, fill: { color: LIME } });
+                slide2.addText((i+1).toString(), { x: 0.55, y: y, w: 0.25, h: 0.25, fontSize: 8, bold: true, color: NAVY, align: 'center', valign: 'middle', fontFace: 'Inter' });
+                slide2.addText(comp.titre, { x: 0.9, y: y - 0.02, w: 5.9, h: 0.2, fontSize: 9, bold: true, color: WHITE, fontFace: 'Inter' });
+                slide2.addText(comp.def, { x: 0.9, y: y + 0.18, w: 5.9, h: 0.3, fontSize: 7.5, color: 'FFFFFFD9', fontFace: 'Inter', valign: 'top', italic: true });
+                if (comp.ind) {
+                    slide2.addText(comp.ind, { x: 0.9, y: y + 0.45, w: 5.9, h: 0.25, fontSize: 7, color: 'FFFFFFA6', fontFace: 'Inter', valign: 'top' });
+                }
+            });
+
+            // Label "Deroulement"
+            const stepsY = compY + Math.max(compH, 2.5) + 0.2;
+            slide2.addShape(pptx.ShapeType.roundRect, { x: 0.4, y: stepsY, w: 1.5, h: 0.28, fill: { color: NAVY }, rectRadius: 0.05 });
+            slide2.addText('Deroulement de la mission', { x: 0.4, y: stepsY, w: 1.5, h: 0.28, fontSize: 7.5, bold: true, color: WHITE, align: 'center', valign: 'middle', fontFace: 'Inter' });
+
+            // Steps box (lime) - V2: avec numerotation
+            const stepsBoxY = stepsY + 0.35;
+            const stepsH = Math.max(steps.length * 0.22 + 0.3, 1);
+            slide2.addShape(pptx.ShapeType.roundRect, { x: 0.4, y: stepsBoxY, w: 6.7, h: stepsH, fill: { color: LIME }, rectRadius: 0.1 });
+            const stepsText = steps.map((s, i) => (i + 1) + '. ' + s).join('\n');
+            slide2.addText(stepsText, { x: 0.55, y: stepsBoxY + 0.1, w: 6.4, h: stepsH - 0.2, fontSize: 8, color: NAVY, fontFace: 'Inter', valign: 'top' });
+
+            slide2.addText('Ceci est un document strictement confidentiel', { x: 0, y: 9.6, w: 7.5, h: 0.3, fontSize: 7, color: GRAY, align: 'center', fontFace: 'Inter', italic: true });
+
+            // Telecharger
+            const clientName = subtitle.split('-')[0]?.trim() || 'Client';
+            await pptx.writeFile({ fileName: `Fiche_Mission_v2_${clientName.replace(/\s+/g, '_')}.pptx` });
+        }
+
+        function addActionRow() {
+            const tbody = document.querySelector('#actionsTable tbody');
+            const rowCount = tbody.querySelectorAll('tr').length + 1;
+            const newRow = document.createElement('tr');
+            newRow.innerHTML = `
+                <td contenteditable="true"><span class="action-number">${rowCount}</span>Nouvelle action a l'infinitif</td>
+                <td contenteditable="true">-</td>
+                <td contenteditable="true">-</td>
+                <td><button class="row-delete" onclick="this.closest('tr').remove()">x</button></td>
+            `;
+            tbody.appendChild(newRow);
+        }
+
+        function addTarifRow() {
+            const tbody = document.querySelector('#tarifTable tbody');
+            const totalRow = tbody.querySelector('.total-row');
+            const newRow = document.createElement('tr');
+            newRow.innerHTML = `
+                <td contenteditable="true">Nouvelle prestation</td>
+                <td contenteditable="true">-</td>
+                <td contenteditable="true">-</td>
+                <td contenteditable="true">-</td>
+                <td contenteditable="true">-</td>
+                <td><button class="row-delete" onclick="this.closest('tr').remove()">x</button></td>
+            `;
+            tbody.insertBefore(newRow, totalRow);
+        }
+    </script>
+</body>
+</html>
